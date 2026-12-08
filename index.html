@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Орбита — атлас Солнечной системы</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080a12;
+      --panel: #101521;
+      --line: #273044;
+      --text: #f2f3f8;
+      --muted: #929caf;
+      --accent: #a7e5db;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 0, #1d2639 0, transparent 45%),
+        radial-gradient(circle at 15% 28%, #647998 0 1px, transparent 2px),
+        radial-gradient(circle at 79% 18%, #647998 0 1px, transparent 2px),
+        radial-gradient(circle at 32% 72%, #647998 0 1px, transparent 2px),
+        radial-gradient(circle at 91% 64%, #647998 0 1px, transparent 2px),
+        var(--bg);
+      background-size: auto, 190px 170px, 240px 220px, 210px 180px, 280px 240px, auto;
+      color: var(--text);
+      font: 15px/1.6 system-ui, sans-serif;
+    }
+
+    button { font: inherit; }
+    .wrap { width: min(1100px, calc(100% - 32px)); margin: auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 0;
+      border-bottom: 1px solid #ffffff18;
+    }
+
+    .logo { letter-spacing: .2em; font-size: 13px; color: var(--accent); }
+    .top-note { color: var(--muted); font-size: 12px; }
+
+    main { padding: 40px 0 60px; }
+    .intro { max-width: 700px; margin-bottom: 28px; }
+    .eyebrow { color: var(--accent); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { font-size: clamp(34px, 6vw, 62px); line-height: 1.05; margin: 10px 0 14px; letter-spacing: -.05em; }
+    .intro p { color: var(--muted); max-width: 620px; margin: 0; }
+
+    .layout { display: grid; grid-template-columns: 1.25fr .75fr; gap: 16px; }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(145deg, #121927ee, #0c1019f2);
+      overflow: hidden;
+    }
+
+    .system-panel { padding: 20px; }
+    .panel-title { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    h2 { font-size: 14px; margin: 0; font-weight: 600; }
+    .small { color: var(--muted); font-size: 11px; }
+
+    /* Орбитальная схема — художественная, не в масштабе */
+    .system {
+      position: relative;
+      height: 410px;
+      margin-top: 12px;
+      display: grid;
+      place-items: center;
+      perspective: 700px;
+      overflow: hidden;
+    }
+
+    .orbit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border: 1px solid #9ed9d333;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) rotateX(64deg);
+      box-shadow: 0 0 16px #8edbd510, inset 0 0 14px #8edbd508;
+    }
+
+    .orbit:nth-child(1) { width: 100px; height: 100px; }
+    .orbit:nth-child(2) { width: 170px; height: 170px; }
+    .orbit:nth-child(3) { width: 245px; height: 245px; }
+    .orbit:nth-child(4) { width: 320px; height: 320px; }
+    .orbit:nth-child(5) { width: 400px; height: 400px; }
+    .orbit:nth-child(6) { width: 480px; height: 480px; }
+    .orbit:nth-child(7) { width: 560px; height: 560px; }
+    .orbit:nth-child(8) { width: 640px; height: 640px; }
+
+    .sun {
+      position: absolute;
+      z-index: 2;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff3bb, #ffbd58 46%, #f07732);
+      box-shadow: 0 0 20px #ffb64c, 0 0 60px #ff9e3d77;
+    }
+
+    .planet {
+      position: absolute;
+      z-index: 3;
+      left: 50%;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      margin: -11px;
+      border: 2px solid #0d131d;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 12px currentColor;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .planet:hover, .planet.active {
+      transform: scale(1.45);
+      box-shadow: 0 0 20px currentColor;
+    }
+
+    .p-mercury { background: #aaa69c; color: #aaa69c; transform: translate(50px, 0); width: 9px; height: 9px; margin: -4px; }
+    .p-venus { background: #e5ba78; color: #e5ba78; transform: translate(85px, 0); }
+    .p-earth { background: #66b9df; color: #66b9df; transform: translate(122px, 0); }
+    .p-mars { background: #da795f; color: #da795f; transform: translate(160px, 0); }
+    .p-jupiter { background: #d6ad83; color: #d6ad83; transform: translate(200px, 0); width: 30px; height: 30px; margin: -15px; }
+    .p-saturn { background: #e5d09c; color: #e5d09c; transform: translate(240px, 0); width: 26px; height: 26px; margin: -13px; }
+    .p-saturn::after {
+      content: "";
+      position: absolute;
+      width: 38px;
+      height: 9px;
+      border: 2px solid #e5d09c;
+      border-radius: 50%;
+      left: -8px;
+      top: 6px;
+      transform: rotate(-20deg);
+    }
+    .p-uranus { background: #8dd9d4; color: #8dd9d4; transform: translate(280px, 0); }
+    .p-neptune { background: #6489e8; color: #6489e8; transform: translate(320px, 0); }
+
+    .sun-label {
+      position: absolute;
+      top: calc(50% + 30px);
+      color: #e8ca91;
+      font-size: 10px;
+    }
+
+    .planet-list {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-top: 4px;
+    }
+
+    .planet-choice {
+      padding: 8px 7px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #111725;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .planet-choice:hover, .planet-choice.active {
+      border-color: var(--accent);
+      color: var(--text);
+      background: #18232a;
+    }
+
+    .info-panel { padding: 22px; }
+    .planet-symbol { font-size: 34px; }
+    .planet-name { margin: 3px 0 0; font-size: 30px; line-height: 1.2; }
+    .planet-type { color: var(--accent); font-size: 12px; }
+    .description { color: #c3cad7; min-height: 78px; }
+
+    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+    .fact { padding: 10px; border: 1px solid #ffffff12; border-radius: 11px; background: #ffffff05; }
+    .fact b { display: block; font-size: 15px; }
+    .fact span { color: var(--muted); font-size: 10px; }
+
+    .tip { color: var(--muted); font-size: 11px; border-top: 1px solid #ffffff14; margin-top: 20px; padding-top: 14px; }
+
+    footer { padding-top: 20px; color: var(--muted); font-size: 11px; }
+
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: 1fr; }
+      .system { height: 340px; }
+      .orbit:nth-child(1) { width: 76px; height: 76px; }
+      .orbit:nth-child(2) { width: 132px; height: 132px; }
+      .orbit:nth-child(3) { width: 190px; height: 190px; }
+      .orbit:nth-child(4) { width: 248px; height: 248px; }
+      .orbit:nth-child(5) { width: 310px; height: 310px; }
+      .orbit:nth-child(6) { width: 372px; height: 372px; }
+      .orbit:nth-child(7) { width: 434px; height: 434px; }
+      .orbit:nth-child(8) { width: 496px; height: 496px; }
+      .p-mercury { transform: translate(38px, 0); }
+      .p-venus { transform: translate(66px, 0); }
+      .p-earth { transform: translate(95px, 0); }
+      .p-mars { transform: translate(124px, 0); }
+      .p-jupiter { transform: translate(155px, 0); }
+      .p-saturn { transform: translate(186px, 0); }
+      .p-uranus { transform: translate(217px, 0); }
+      .p-neptune { transform: translate(248px, 0); }
+      .planet-list { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .planet { animation: orbit-glow 3s ease-in-out infinite alternate; }
+      @keyframes orbit-glow { to { filter: brightness(1.4); } }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">ОРБИТА / 08</div>
+      <div class="top-note">Небольшой атлас ближайшего космоса</div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow">Наш звёздный адрес</div>
+        <h1>Солнечная система,<br>без лишнего шума.</h1>
+        <p>Восемь планет, одна звезда и очень много пустого пространства между ними. Выбери планету на схеме или в списке.</p>
+      </section>
+
+      <section class="layout">
+        <div class="panel system-panel">
+          <div class="panel-title">
+            <h2>Орбитальная схема</h2>
+            <span class="small">Схема условная · расстояния не в масштабе</span>
+          </div>
+
+          <div class="system" aria-label="Интерактивная схема Солнечной системы">
+            <div class="orbit"></div><div class="orbit"></div>
+            <div class="orbit"></div><div class="orbit"></div>
+            <div class="orbit"></div><div class="orbit"></div>
+            <div class="orbit"></div><div class="orbit"></div>
+            <div class="sun" title="Солнце"></div>
+            <span class="sun-label">СОЛНЦЕ</span>
+            <button class="planet p-mercury" data-id="mercury" aria-label="Меркурий"></button>
+            <button class="planet p-venus" data-id="venus" aria-label="Венера"></button>
+            <button class="planet p-earth" data-id="earth" aria-label="Земля"></button>
+            <button class="planet p-mars" data-id="mars" aria-label="Марс"></button>
+            <button class="planet p-jupiter" data-id="jupiter" aria-label="Юпитер"></button>
+            <button class="planet p-saturn" data-id="saturn" aria-label="Сатурн"></button>
+            <button class="planet p-uranus" data-id="uranus" aria-label="Уран"></button>
+            <button class="planet p-neptune" data-id="neptune" aria-label="Нептун"></button>
+          </div>
+
+          <div class="planet-list" id="planetList"></div>
+        </div>
+
+        <article class="panel info-panel" id="info"></article>
+      </section>
+
+      <footer>ОРБИТА — учебный мини-атлас. Факты округлены для простоты.</footer>
+    </main>
+  </div>
+
+  <script>
+    const planets = [
+      {
+        id: "mercury", name: "Меркурий", symbol: "☿", type: "Каменистая планета",
+        description: "Самая маленькая и ближайшая к Солнцу планета. Из-за почти полного отсутствия атмосферы её поверхность сильно нагревается днём и остывает ночью.",
+        diameter: "4 879 км", year: "88 земных дней", moons: "0", distance: "58 млн км"
+      },
+      {
+        id: "venus", name: "Венера", symbol: "♀", type: "Каменистая планета",
+        description: "Плотная атмосфера удерживает тепло, поэтому Венера — самая горячая планета системы. Её облака состоят из капель серной кислоты.",
+        diameter: "12 104 км", year: "225 земных дней", moons: "0", distance: "108 млн км"
+      },
+      {
+        id: "earth", name: "Земля", symbol: "♁", type: "Каменистая планета",
+        description: "Наш дом и единственный известный мир с жизнью. Жидкая вода покрывает большую часть поверхности, а атмосфера защищает её от многих опасностей космоса.",
+        diameter: "12 742 км", year: "365 дней", moons: "1", distance: "150 млн км"
+      },
+      {
+        id: "mars", name: "Марс", symbol: "♂", type: "Каменистая планета",
+        description: "Красноватый цвет Марсу придаёт железо в пыли и породах. На планете есть вулканы, древние долины и полярные шапки изо льда.",
+        diameter: "6 779 км", year: "687 земных дней", moons: "2", distance: "228 млн км"
+      },
+      {
+        id: "jupiter", name: "Юпитер", symbol: "♃", type: "Газовый гигант",
+        description: "Крупнейшая планета Солнечной системы. Знаменит Большим красным пятном — гигантским штормом, который наблюдают уже много лет.",
+        diameter: "139 820 км", year: "11,9 земного года", moons: "95+", distance: "778 млн км"
+      },
+      {
+        id: "saturn", name: "Сатурн", symbol: "♄", type: "Газовый гигант",
+        description: "Его яркие кольца состоят из бесчисленных кусочков льда и камня. Сатурн настолько лёгкий для своего размера, что его средняя плотность меньше плотности воды.",
+        diameter: "116 460 км", year: "29,4 земного года", moons: "140+", distance: "1,43 млрд км"
+      },
+      {
+        id: "uranus", name: "Уран", symbol: "♅", type: "Ледяной гигант",
+        description: "Голубовато-зелёный Уран вращается почти «лёжа на боку». Вероятно, такой наклон появился после древнего столкновения.",
+        diameter: "50 724 км", year: "84 земных года", moons: "28", distance: "2,87 млрд км"
+      },
+      {
+        id: "neptune", name: "Нептун", symbol: "♆", type: "Ледяной гигант",
+        description: "Самая далёкая от Солнца планета. В её атмосфере дуют одни из самых быстрых ветров среди планет Солнечной системы.",
+        diameter: "49 244 км", year: "165 земных лет", moons: "16", distance: "4,5 млрд км"
+      }
+    ];
+
+    const info = document.getElementById("info");
+    const list = document.getElementById("planetList");
+
+    function showPlanet(id) {
+      const p = planets.find(item => item.id === id);
+      if (!p) return;
+
+      info.innerHTML = `
+        <div class="planet-symbol">${p.symbol}</div>
+        <h2 class="planet-name">${p.name}</h2>
+        <div class="planet-type">${p.type}</div>
+        <p class="description">${p.description}</p>
+        <div class="facts">
+          <div class="fact"><b>${p.diameter}</b><span>ДИАМЕТР</span></div>
+          <div class="fact"><b>${p.year}</b><span>ГОД НА ПЛАНЕТЕ</span></div>
+          <div class="fact"><b>${p.moons}</b><span>ИЗВЕСТНЫХ СПУТНИКОВ</span></div>
+          <div class="fact"><b>${p.distance}</b><span>СРЕДНЕЕ РАССТОЯНИЕ ОТ СОЛНЦА</span></div>
+        </div>
+        <div class="tip">Нажми на другую планету на схеме, чтобы продолжить путешествие.</div>
+      `;
+
+      document.querySelectorAll("[data-id]").forEach(button => {
+        button.classList.toggle("active", button.dataset.id === id);
+      });
+      document.querySelectorAll(".planet-choice").forEach(button => {
+        button.classList.toggle("active", button.dataset.id === id);
+      });
+    }
+
+    list.innerHTML = planets.map(p =>
+      `<button class="planet-choice" data-id="${p.id}">${p.name}</button>`
+    ).join("");
+
+    document.addEventListener("click", event => {
+      const button = event.target.closest("[data-id]");
+      if (button) showPlanet(button.dataset.id);
+    });
+
+    showPlanet("earth");
+  </script>
+</body>
+</html>
